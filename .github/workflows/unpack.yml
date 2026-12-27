@@ -1,0 +1,34 @@
+name: Unpack site
+on:
+  push:
+    paths: ['html-pro-generators.zip']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  unpack:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extract zip into repo root
+        run: |
+          set -e
+          mkdir -p /tmp/site
+          unzip -o html-pro-generators.zip -d /tmp/site
+          SRC=/tmp/site
+          if [ ! -f "$SRC/index.html" ]; then
+            idx=$(find "$SRC" -name index.html -printf '%d %p\n' | sort -n | head -1 | cut -d' ' -f2-)
+            if [ -n "$idx" ]; then SRC=$(dirname "$idx"); fi
+          fi
+          echo "Source: $SRC"
+          find "$SRC" -maxdepth 2 -print
+          cp -a "$SRC"/. .
+          rm -f html-pro-generators.zip
+          ls -la
+      - name: Commit extracted files
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git diff --cached --quiet && echo "No changes" || git commit -m "Extract html-pro-generators.zip"
+          git push
